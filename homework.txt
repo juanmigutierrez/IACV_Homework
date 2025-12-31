@@ -1,0 +1,30 @@
+Homework 2025-2026
+Scene. The observed scene includes a cylindric vault containing curved elements, called diagonal
+arcs or ogival ribs, plus some straight segments. The straight segments are either vertical or
+horizontal. The horizontal segments are parallel to the cylinder axis. The set of diagonal arcs can
+be subdivided into two families 𝐴𝐴 = {.. 𝑎𝑎𝑖𝑖 . .} and 𝐵𝐵 = {.. 𝑏𝑏𝑗𝑗 . .}. Each family containes equal,
+parallel and equidistant diagonal arcs. The distance 𝒅𝒅 between two neighboring arcs of the same
+family is given: 𝒅𝒅 = 1.
+A diagonal arc of a family, e.g., 𝑎𝑎𝑖𝑖 ∈ 𝐴𝐴, crosses some diagonal arcs 𝑏𝑏𝑗𝑗 of the other family at nodal
+points 𝑁𝑁𝑖𝑖𝑗𝑗. The arcs 𝑎𝑎𝑖𝑖 and 𝑏𝑏𝑗𝑗 are symmetric with respect to the vertical plane 𝜋𝜋𝑖𝑖𝑗𝑗 perpendicular
+to the cylinder axis passing through the nodal point 𝑁𝑁𝑖𝑖𝑗𝑗. In addition, for diagonal each arc 𝑎𝑎𝑖𝑖 there
+is one diagonal arc 𝑏𝑏𝑖𝑖 of the other family, that crosses 𝑎𝑎𝑖𝑖 at an apical (highest) nodal point 𝑁𝑁𝑖𝑖𝑖𝑖, and
+𝑎𝑎𝑖𝑖 and 𝑏𝑏𝑖𝑖 are symmetric with respect to the vertical plane 𝜋𝜋𝑣𝑣 parallel to the cylinder axis
+
+calibration matrix 𝑲𝑲 depends on four unknown parameters, namely 𝑓𝑓𝑥𝑥 , 𝑓𝑓𝑦𝑦 and the two pixel
+coordinates 𝑈𝑈𝑜𝑜, 𝑉𝑉𝑜𝑜 of the principal point). Several lines are visible, including vertical lines (in black)
+and horizontal lines parallel to the cylinder axis (in green and in yellow); the yellow line connects
+the apical nodal points. Notice that parallel lines in white are horizontal, since they connect nodal
+points that are symmetric wrt the plane 𝜋𝜋𝑣𝑣. 
+
+Part 1 – Theory : explain in detail how to
+1. From the above mentioned sets of lines, find the vanishing line 𝒍𝒍′∞ of any plane
+perpendicular to the cylinder axis.
+2. Find the vanishing point of the direction of the cylinder axis.
+3. Using both the results of the previous points and the image of some of the diagonal arcs,
+find a (Euclidean) rectification mapping 𝑯𝑯𝑹𝑹 for one of the vertical planes perpendicular to
+the cylinder axis. Compute the position of a non-apical nodal point on the choosen plane.
+4. From the results of the previous points, compute the calibration matrix 𝑲𝑲 of the camera.
+5. Using the results of the previous points, choose one of the diagonal arcs and compute the
+3D coordinates of a dozen of its points (e,g, wrt a camera reference).
+6. Using K, localize the cylinder axis wrt the camera..
