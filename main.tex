@@ -1,0 +1,755 @@
+\documentclass{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx} % Required for inserting images
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{listings}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{parskip}
+\usepackage{graphicx}
+\usepackage{amsmath}
+
+\lstset{
+    language=Matlab,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue!70!black},
+    commentstyle=\color{gray!70},
+    stringstyle=\color{purple!70!black},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    frame=single,
+    framesep=5pt,
+    breaklines=true,
+    breakatwhitespace=true,
+    columns=fullflexible,
+    showstringspaces=false
+}
+
+% ---------- TITLE & AUTHOR INFO ----------
+\title{Image Analysis and Computer Vision: Homework 2024-2025\\[0.3em]
+\large Politecnico di Milano}
+
+\author{
+    Juan Miguel Gutierrez Vidal \\[0.2em]
+    \small Person Code: 11019422 \\ 
+    \small juan.miguel@mail.polimi.it
+}
+
+\date{Professor: Vincenzo Caglioti}
+
+% ---------- DOCUMENT START ----------
+\begin{document}
+
+\maketitle
+
+\section{Theory Part 1}
+
+\subsection{How I find the vanishing line $\ell'_\infty$ of a plane perpendicular to the cylinder axis}
+
+Here I follow a basic result of single-view projective geometry: \textbf{parallel 3D lines meet at a point at infinity}, and their image is a \emph{vanishing point}. Therefore, for a given plane, the vanishing points of \emph{two distinct directions lying in that plane} determine the \textbf{vanishing line} of the plane, i.e. the image of its line at infinity \cite{HZ,IACV-SV}. Throughout the report I work in homogeneous image coordinates; I denote by $\boldsymbol{\ell}_{x,y}$ the image line through points $x$ and $y$ (computed as $x\times y$).
+
+Figure~\ref{fig:points-selected} shows the original image and the points/segments I manually selected that will be used throughout the solution of the homework.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.6\linewidth]{Images/points_selected.png}
+  \caption{Selected points and segments used to compute vanishing points and the vanishing line.}
+  \label{fig:points-selected}
+\end{figure}
+
+\paragraph{Which directions (and which segments) I use.}
+I focus on a vertical plane $\pi'$ that is perpendicular to the cylinder axis. To build its vanishing line, I need two directions that are clearly visible and that belong to this plane:
+\begin{itemize}
+\item \textbf{Vertical direction:} I pick two vertical segments (e.g., on columns/pilasters) and define the image lines $\boldsymbol{\ell}_{c,d}$ and $\boldsymbol{\ell}_{e,f}$.
+\item \textbf{Across-nave horizontal direction (perpendicular to the axis):} I pick two white horizontal segments connecting symmetric nodal points (w.r.t.\ $\pi_v$) and define $\boldsymbol{\ell}_{q,p}$ and $\boldsymbol{\ell}_{r,s}$.
+\end{itemize}
+
+Separately, I also select axis-parallel segments such as $\boldsymbol{\ell}_{c,e}$ and $\boldsymbol{\ell}_{d,f}$, but those are used in point (2) to find the vanishing point of the cylinder axis direction.
+
+\paragraph{Step A: vertical vanishing point.}
+I intersect the two vertical image lines to obtain the vanishing point of the vertical direction:
+\[
+\mathbf{v}_v = \boldsymbol{\ell}_{c,d} \times \boldsymbol{\ell}_{e,f},  \text{result }\mathbf{v}_v \approx [1602.31,\,-1544.92,\,1]^\top
+\]
+
+\paragraph{Step B: across-nave vanishing point.}
+Similarly, I intersect the two across-nave horizontal lines to obtain the vanishing point of the direction perpendicular to the cylinder axis:
+\[
+\mathbf{v}_\perp = \boldsymbol{\ell}_{q,p} \times \boldsymbol{\ell}_{r,s},  \text{result }\mathbf{v}_\perp \approx [-23.2455,\,4401.15,\,1]^\top
+\]
+
+\paragraph{Step C: vanishing line of the plane.}
+Now I have two vanishing points that both belong to the plane $\pi'$. So the vanishing line of $\pi'$ is simply the line passing through them:
+$\ell'_\infty \equiv \boldsymbol{\ell}'_\infty = \mathbf{v}_v \times \mathbf{v}_\perp$. This collinearity of vanishing points associated with directions lying on the same plane is a direct consequence of the plane-to-image projective mapping \cite{HZ,IACV-2DPG}.
+
+To visually confirm the result, I overlay $\mathbf{v}_v$, $\mathbf{v}_\perp$, and $\ell'_\infty$ on the image (Fig.~\ref{fig:vanishing-overlay}). 
+In my case, the normalized coefficients of the vanishing line are $[-8.47492\cdot 10^{-4},\,-2.31690\cdot 10^{-4},\,1]^\top$.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.6\linewidth]{Images/vanishing_plot.png}
+  \caption{Overlay showing the selected lines, the two vanishing points, and the resulting vanishing line $\ell'_\infty$.}
+  \label{fig:vanishing-overlay}
+\end{figure}
+
+\paragraph{Sanity Check}
+Finally, I verify that each computed vanishing point is consistent with the lines that generated it. In homogeneous coordinates, a point lies on a line when $\boldsymbol{\ell}^\top \mathbf{x} = 0$, so I check
+
+\begin{align*}
+\boldsymbol{\ell}_{c,d}^{\top}\mathbf{v}_v &\approx 0, &
+\boldsymbol{\ell}_{e,f}^{\top}\mathbf{v}_v &\approx 0, \\
+\boldsymbol{\ell}_{q,p}^{\top}\mathbf{v}_\perp &\approx 0, &
+\boldsymbol{\ell}_{r,s}^{\top}\mathbf{v}_\perp &\approx 0.
+\end{align*}
+
+In my computation these residuals are on the order of $10^{-10}$, which is small enough to conclude that the selected segments are consistent.
+
+\subsection{How I find the vanishing point of the cylinder axis direction}
+
+For this part I use the same perspective idea as before: \textbf{all 3D lines that are parallel to the cylinder axis must converge to the same vanishing point in the image}. This is the classical vanishing-point construction (image of a point at infinity of a 3D direction) \cite{HZ,IACV-SV}. The assignment tells us that some visible horizontal segments (e.g., the green/yellow ones) are parallel to the cylinder axis, so I just need two of them.
+
+Figure~\ref{fig:axis-lines} shows the two axis-parallel segments I selected and their extensions. Even if the intersection point is far outside the original image, the two extended lines still meet at a unique point.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.8\linewidth]{Images/vanishin_line_cylinder.png}
+  \caption{Two lines selected as parallel to the cylinder axis, extended on a zoomed-out canvas, converging to the axis of the cylinder vanishing point $\mathbf{v}_{axis}$.}
+  \label{fig:axis-lines}
+\end{figure}
+
+\paragraph{Step A: define two axis-parallel image lines.}
+I pick two different segments that are parallel to the cylinder axis and build the corresponding image lines. In my case I use $\boldsymbol{\ell}_{c,e}$ and $\boldsymbol{\ell}_{d,f}$.
+
+\paragraph{Step B: intersect them to get the axis vanishing point.}
+The vanishing point of the cylinder axis direction is simply the intersection of those two image lines:
+$\mathbf{v}_{axis} = \boldsymbol{\ell}_{c,e} \times \boldsymbol{\ell}_{d,f}$. In my computation, $\mathbf{v}_{axis}\approx[8829.295,\ 3533.727,\ 1]^\top$.
+
+\paragraph{Sanity Check}
+As a consistency check, the computed point should lie on both axis-parallel lines, i.e.
+\[
+\boldsymbol{\ell}_{c,e}^{\top}\mathbf{v}_{axis} \approx 0,
+\qquad
+\boldsymbol{\ell}_{d,f}^{\top}\mathbf{v}_{axis} \approx 0.
+\]
+The same as previous subsection these residuals are on the order of $10^{-10}$, which is small enough to conclude that the
+selected segments and vanishing point of cylinder axis are consistent.
+
+\subsection{(3) Euclidean rectification of a vertical plane $\pi'$ perpendicular to the cylinder axis}
+
+In this part the goal is to build a rectification mapping $H_R$ for one vertical plane $\pi'$ that is perpendicular to the cylinder axis. I do it in three steps: first I build an arc that really lies on $\pi'$, then I remove the projective distortion (affine rectification), and finally I remove the remaining affine distortion (Euclidean metric upgrade).
+
+\subsubsection*{(3.1) Finding the perpendicular arc}
+
+The goal of this step is to build a set of image points that correspond (in 3D) to a cross-section of the cylinder by a plane perpendicular to the cylinder axis. In 3D that cross-section is a \textbf{circle}. Under perspective projection, a circle in a plane maps to a (non-degenerate) conic in the image (typically an ellipse) \cite{HZ}. Later, I will use this circle $\rightarrow$ conic constraint for the metric (Euclidean) upgrade.
+
+Figure~\ref{fig:perp-arc} shows the construction: one diagonal arc from family $A$ (red), one from family $B$ (green), and the resulting ``perpendicular arc'' points (yellow).
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.75\linewidth]{Images/perp_arc.png}
+  \caption{Perpendicular-arc construction. Red: points sampled on an arc from family $A$. Green: points on an arc from family $B$ obtained by matching along axis-parallel lines (lines passing through $\mathbf{v}_{axis}$). Yellow: harmonic midpoints (projectively-correct midpoints) that approximate a cross-section plane perpendicular to the axis.}
+  \label{fig:perp-arc}
+\end{figure}
+
+\paragraph{Step 1: use the axis vanishing point $\mathbf{v}_{axis}$.}
+We already computed $\mathbf{v}_{axis}$ in the previous section. The rule I use is: any image line that represents a 3D line parallel to the cylinder axis passes through $\mathbf{v}_{axis}$ \cite{HZ,IACV-SV}. So, if I want the axis-parallel direction through an image point, I just connect that point to $\mathbf{v}_{axis}$.
+
+\paragraph{Step 2: create correspondences $(P_k,Q_k)$ between the two diagonal arcs.}
+I represent each diagonal arc (family $A$ in red and family $B$ in green) with a spline, so I can sample points smoothly. Then I sample points $P_k$ on arc $A$. For each $P_k$, I define the line
+$\boldsymbol{\ell}_{P_k,\mathbf{v}_{axis}}=\overline{P_k\mathbf{v}_{axis}}$.
+This line follows the axis direction in the image. I intersect $\boldsymbol{\ell}_{P_k,\mathbf{v}_{axis}}$ with arc $B$ and obtain the corresponding point $Q_k$. Repeating this gives many pairs $(P_k,Q_k)$ (see Fig.~\ref{fig:perp-arc}).
+
+\paragraph{Step 3: compute the midpoint point $M_k$ using cross-ratio (harmonic midpoint).}
+The symmetry assumption can be thought of as a mirror plane $\pi$: for each matched pair, the plane $\pi$ lies exactly halfway between the two symmetric 3D points. Therefore, along the axis-parallel line connecting them, the intersection with $\pi$ is the midpoint. This is why we look for a midpoint point $M_k$ on the same image line that contains $P_k$, $Q_k$, and $\mathbf{v}_{axis}$.
+
+Symmetry constraints of this type are commonly exploited in single-view reconstruction to infer metric properties from architectural scenes \cite{Criminisi00}. In the image, a simple pixel midpoint is not correct under perspective. Instead, I use the fact that the \textbf{cross-ratio of four collinear points is invariant} under projective transformations \cite{HZ,IACV-2DPG}. For four collinear points $A,B,C,D$ with a 1D coordinate $t(\cdot)$ along the line,
+\[
+CR(A,B;C,D)=\frac{(t_C-t_A)(t_D-t_B)}{(t_C-t_B)(t_D-t_A)}.
+\]
+
+The projectively-correct midpoint $M_k$ is defined by the harmonic condition
+\[
+CR(P_k,Q_k;M_k,\mathbf{v}_{axis})=-1.
+\]
+Here $\mathbf{v}_{axis}$ plays the role of the image of the \emph{point at infinity} along the cylinder-axis direction (i.e. the limit of axis-parallel points), so the midpoint condition becomes a harmonic division with cross-ratio $-1$ \cite{HZ,IACV-SV}.
+
+\emph{How I computed.} I parameterize the line segment $\overline{P_kQ_k}$ with
+$\overline{P_kQ_k}(t)=P_k+t(Q_k-P_k)$.
+With this choice, $\overline{P_kQ_k}(0)=P_k$ and $\overline{P_kQ_k}(1)=Q_k$. Let $t_V$ be the value of $t$ such that $\overline{P_kQ_k}(t_V)=\mathbf{v}_{axis}$, i.e., the coordinate of $\mathbf{v}_{axis}$ in this same 1D parametrization. Then
+\[
+CR(0,1;t_M,t_V)=\frac{t_M(t_V-1)}{(t_M-1)t_V}.
+\]
+Imposing $CR=-1$ gives $t_M=\frac{t_V}{2t_V-1}$, and finally
+\[
+M_k = P_k + t_M\,(Q_k-P_k).
+\]
+
+\paragraph{Step 4: build the perpendicular arc point set.}
+I repeat Steps 2--3 for many samples $P_k$ along the red arc. This produces a set of points $\{M_k\}$ (yellow points in Fig.~\ref{fig:perp-arc}). These points approximate the projection of the cylinder cross-section on a plane perpendicular to the axis. In the next step, I fit a conic to $\{M_k\}$ and later enforce that, after Euclidean rectification, this conic becomes a circle.
+
+\subsubsection*{(3.2) Fitting the perpendicular arc with a conic (ellipse)}
+
+After constructing the perpendicular arc points $\{M_k\}$ (yellow points), the next step is to fit a conic through them. The reason is that a circle in 3D, when seen under perspective projection, becomes a conic in the image \cite{HZ}. In our case, the cross-section is circular in 3D, so in the image we expect an ellipse-like curve. This fitted conic will be used later for the metric upgrade (ellipse $\rightarrow$ circle) \cite{HZ,Criminisi00}.
+
+\paragraph{Conic model.}
+I represent a conic implicitly as
+\[
+\mathbf{x}^\top C \mathbf{x} = 0,  \text{ where }
+C=
+\begin{bmatrix}
+c_a & c_b/2 & c_d/2\\
+c_b/2 & c_c & c_e/2\\
+c_d/2 & c_e/2 & c_f
+\end{bmatrix}
+\]
+where $\mathbf{x}=[x,y,1]^\top$ is an image point in homogeneous coordinates and $C$ is a $3\times 3$ symmetric matrix.
+This implicit representation and its estimation from point samples are standard in multiple-view geometry \cite{HZ}.
+
+Equivalently, in polynomial form:
+\[
+c_a\,x^2 + c_b\,x\,y + c_c\,y^2 + c_d\,x + c_e\,y + c_f = 0.
+\]
+The unknowns we estimate from the data are the six conic coefficients $(c_a,c_b,c_c,c_d,c_e,c_f)$ (defined up to an overall scale factor). They describe the conic shape and position: $(c_a,c_b,c_c)$ control the quadratic part (orientation and ``roundness''), while $(c_d,c_e,c_f)$ control translation and offset.
+
+\paragraph{How the fit is done (from the arc points).}
+Given the arc samples $M_k=(x_k,y_k)$, I estimate the conic parameters with a standard DLT-style least-squares fit:
+
+\begin{itemize}
+\item \textbf{Hartley normalization (stability).} I apply a similarity transform $T$ so that the points have zero mean and average distance $\sqrt{2}$ from the origin. With centroid $(\bar{x},\bar{y})$ and $s=\sqrt{2}/\bar{d}$ (where $\bar{d}$ is the mean distance to the centroid),
+\[
+T=
+\begin{bmatrix}
+s & 0 & -s\bar{x}\\
+0 & s & -s\bar{y}\\
+0 & 0 & 1
+\end{bmatrix},
+\qquad
+\tilde{\mathbf{x}}_k = T\,\mathbf{x}_k,\ \ \mathbf{x}_k=[x_k,y_k,1]^\top.
+\]
+
+\item \textbf{Linear least-squares (DLT).} In normalized coordinates $(\tilde{x}_k,\tilde{y}_k)$ I build the system $D\mathbf{p}=0$ with
+$\mathbf{p}=[c_a,c_b,c_c,c_d,c_e,c_f]^\top$ and one row per point:
+\[
+[\tilde{x}_k^2,\ \tilde{x}_k\tilde{y}_k,\ \tilde{y}_k^2,\ \tilde{x}_k,\ \tilde{y}_k,\ 1]\ \mathbf{p} = 0.
+\]
+For each normalized point $(\tilde{x}_k,\tilde{y}_k)$ I form one linear equation. Stacking all $N$ equations gives a homogeneous system $D\mathbf{p}=0$. I then solve $\min_{\|\mathbf{p}\|=1}\|D\mathbf{p}\|$ using SVD (take the singular vector corresponding to the smallest singular value).
+
+\item \textbf{Build $C$ and denormalize.} I convert $\mathbf{p}$ into a symmetric conic matrix
+\[
+\tilde{C}=
+\begin{bmatrix}
+c_a & c_b/2 & c_d/2\\
+c_b/2 & c_c & c_e/2\\
+c_d/2 & c_e/2 & c_f
+\end{bmatrix},
+\qquad
+C = T^\top \tilde{C}\, T.
+\]
+
+\item \textbf{Scale normalization.} Since $C$ is defined up to a non-zero scale, I normalize it (e.g., divide by $C_{33}$ when possible) so the coefficients are comparable and numerically stable.
+\end{itemize}
+In my case, the script loads $N=118$ points from \texttt{arc\_perp.mat}, which is a good amount for a stable fit. Finally, I overlay the fitted conic on the original image together with the perpendicular-arc points $\{M_k\}$. Visually, I expect the arc points to lie close to the fitted curve, and the fitted curve to look like a reasonable ellipse around that region (Fig.~\ref{fig:perp-arc-conic-fit}).
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.6\linewidth]{Images/conic.png}
+  \caption{Perpendicular arc points (yellow) and fitted conic (red) overlaid on the original image.}
+  \label{fig:perp-arc-conic-fit}
+\end{figure}
+
+\paragraph{Sanity check: did I select correctly the conic? }
+I verify that the fitted conic is consistent with an ellipse using two checks:
+
+\begin{itemize}
+\item \textbf{Discriminant test.} For the quadratic part $c_a\,x^2 + c_b\,x\,y + c_c\,y^2$, an ellipse should satisfy
+\[
+c_b^2 - 4\,c_a\,c_c < 0.
+\]
+\emph{Result:} in my output $c_b^2 - 4\,c_a\,c_c = -1.059495\times 10^{-14}$.  
+It is negative, so it is consistent with an ellipse. It is also very close to zero, meaning the fit is numerically close to the ellipse/parabola boundary (this can happen with a partial arc and noise), but the sign is correct.
+
+\item \textbf{Fitted of points to the conic}
+As a simple fit-quality measure, I evaluate the algebraic residuals on the input points:
+\[
+r_k = |\mathbf{x}_k^\top C \mathbf{x}_k|, \qquad \mathbf{x}_k=[x_k,y_k,1]^\top.
+\]
+Then I summarize them with mean/median values.  
+\emph{Result:} mean $|\mathbf{x}^\top C \mathbf{x}| = 3.735\times 10^{-4}$ and median $|\mathbf{x}^\top C \mathbf{x}| = 4.274\times 10^{-4}$.  
+These values indicate that the fitted conic is consistent with the sampled points.
+\end{itemize}
+
+
+
+\subsubsection*{(3.3) Affine Metric (affine rectification using $\ell'_\infty$)}
+
+From Part 1.1 we already have the vanishing line $\ell'_\infty$ of the plane $\pi'$. This is exactly what we need to remove the \emph{projective} distortion on that plane: we apply an affine rectification that maps $\ell'_\infty$ to the line at infinity. After this step, parallel directions lying on $\pi'$ become parallel again in the rectified image.
+
+A standard choice for the affine-rectifying homography is
+\[
+H_A=
+\begin{bmatrix}
+1 & 0 & 0\\
+0 & 1 & 0\\
+\ell_1 & \ell_2 & \ell_3
+\end{bmatrix},
+\qquad
+\ell'_\infty=
+\begin{bmatrix}
+\ell_1\\ \ell_2\\ \ell_3
+\end{bmatrix}.
+\]
+Conceptually, this homography ``pushes'' the vanishing line of $\pi'$ to infinity, which removes perspective convergence on that plane.
+
+\emph{Result (my case).} Using the vanishing line estimated in Part 1.1, the computed affine-rectifying homography is
+\[
+H_A \approx
+\begin{bmatrix}
+1.0000 & 0      & 0\\
+0      & 1.0000 & 0\\
+-0.0008 & -0.0002 & 1.0000
+\end{bmatrix}.
+\]
+
+After applying $H_A$, the rectified image can look very distorted if we display the whole scene, because a projective transformation may send large areas far away. Since here we only want to check the geometry of the segments used for rectification, I show a local ROI (Region Of Interest) centered around those segments. This keeps the visualization readable and avoids being distracted by deformations outside the area we care about. Figure~\ref{fig:affine-roi} shows the affine-rectified ROI. The key visual check is:
+\begin{itemize}
+\item the two across-nave horizontal segments (cyan) become parallel in the rectified view,
+\item the two vertical-direction segments (blue) also become parallel in the rectified view.
+\end{itemize}
+
+\paragraph{Sanity checks, parallel lines are now parallel under affine rectification? }
+Besides the visualization, I also perform geometrical checks:
+
+\begin{itemize}
+\item \textbf{Vanishing line mapping.} After rectification, the vanishing line should be sent to the line at infinity, i.e. $[0\ 0\ 1]^\top$. Using the line transformation rule, the rectified vanishing line is computed as
+\[
+\ell_{\infty,\text{check}};=\; H_A^{-T}\,\ell'_\infty
+\]
+In my computation this gives
+\[
+\ell_{\infty,\text{check}} = [0\ 0\ 1]^\top,
+\]
+which confirms the mapping (the first two components are essentially zero).
+
+\item \textbf{Parallelism check by intersection.} I take two lines that should be parallel after affine rectification and compute their intersection $V$. If they are truly parallel, their intersection must be a point at infinity, meaning $V(3)\approx 0$. In my computation,
+\[
+V_{\text{norm}} = [0.00528162\ \ -0.999986\ \ -7.6387\times10^{-19}]^\top,
+\qquad
+|V(3)| = 7.639\times10^{-19},
+\]
+which is extremely close to zero and therefore confirms parallelism.
+
+\item \textbf{Direction agreement.} As another check, I compute the angle between the two rectified directions, obtaining $0.000^\circ$, which again indicates they are parallel.
+\end{itemize}
+
+At this stage the metric is not yet Euclidean: angles and lengths are still not preserved, so the perpendicular cross-section is still expected to look like an ellipse rather than a circle.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.25\linewidth]{Images/affine.png}
+  \caption{Affine rectification shown on a local ROI (region of interest). We focus on the area containing the segments used for the rectification. After applying $H_A$, the cyan segments and the blue segments form two sets of parallel lines, confirming that parallelism on the plane $\pi'$ has been restored.}
+  \label{fig:affine-roi}
+\end{figure}
+
+\subsubsection*{(3.3) Euclidean Metric (metric upgrade from affine to Euclidean)}
+
+After affine rectification, the plane $\pi'$ is free of perspective distortion (parallelism is restored), but the result is still not Euclidean: angles and relative lengths are not preserved. The goal of the metric upgrade is to recover the true metric structure on the plane. Here I use a geometric constraint from the scene: the perpendicular cross-section of the cylinder is a \textbf{circle} in 3D, so after metric rectification it must appear as a circle.
+
+\paragraph{Step 1: affine-rectified conic.}
+I start from the conic fitted to the perpendicular arc in the original image, with matrix $C$ such that $\mathbf{x}^\top C\mathbf{x}=0$. I then transfer it to the affine-rectified plane:
+\[
+C_{aff} = H_A^{-T}\, C\, H_A^{-1}.
+\]
+
+\paragraph{Step 2: build a metric upgrade from the ellipse shape.}
+In the affine plane, the curve is still an ellipse because affine transformations can stretch the plane differently in different directions. I take the quadratic part of the affine conic,
+\[
+Q = C_{aff}(1\!:\!2,1\!:\!2),
+\]
+and compute a matrix $M$ such that
+\[
+Q = M^\top M.
+\]
+This is obtained using the Cholesky factorization. This $M$ plays the same role as the “rotation + scaling” correction in standard metric rectification: it removes the anisotropic stretching so that the ellipse becomes a circle.
+
+\paragraph{Step 3: metric rectification homography and final transform.}
+I define the metric-upgrade homography as
+\[
+H_{metric}=
+\begin{bmatrix}
+M & 0\\
+0 & 1
+\end{bmatrix}.
+\]
+The final Euclidean rectification (image $\rightarrow$ Euclidean plane) is then the composition
+\[
+H_E = H_{metric}\, H_A.
+\]
+
+\paragraph{Verification.}
+After applying $H_E$, the rectified perpendicular-arc points should lie on a circle. Figure~\ref{fig:euc-rect} shows the rectified points (yellow) and a fitted circle (red), confirming that the metric upgrade makes the ellipse circular.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.75\linewidth]{Images/euclidean.png}
+  \caption{After Euclidean rectification (ROI): the rectified perpendicular-arc points (yellow) align with a fitted circle (red), confirming the metric upgrade.}
+  \label{fig:euc-rect}
+\end{figure}
+
+\paragraph{Sanity checks (why they are useful).}
+To make sure the metric upgrade is doing the right thing, I use two types of checks: one on the \emph{rectified conic coefficients} (algebraic check), and one on the \emph{rectified points} (geometric check).
+
+\begin{itemize}
+\item \textbf{Ellipse $\rightarrow$ circle in the quadratic terms.}
+After applying the metric upgrade, the conic in the Euclidean plane should have a quadratic part proportional to the identity (a circle has no $xy$ term and equal coefficients for $x^2$ and $y^2$).  
+So I inspect the rectified conic coefficients and check:
+\[
+b \approx 0 \quad (\text{the }xy\text{ term should vanish}), 
+\qquad
+a-c \approx 0 \quad (\text{same curvature in }x\text{ and }y).
+\]
+\emph{Result:} $b = 5.551\times 10^{-17}$ and $a-c = -2.220\times 10^{-16}$, both essentially zero, which is consistent with a circular conic after rectification.
+
+\item \textbf{Circle-fit residuals in the rectified ROI.}
+After applying $H_E$ I fit a circle to the rectified arc points and compute the distance-to-circle residuals.  
+\emph{Result:} $\mathrm{RMS}=7.140$ px and $\max=14.494$ px. These errors are small compared to the circle radius (hundreds of pixels in the plotted ROI), so the points are close to circular in practice.
+
+\item \textbf{Circularity ratio (report-friendly scalar).}
+As an additional compact measure, I compute
+\[
+\frac{\max(r_i)}{\min(r_i)},
+\qquad
+r_i=\|\mathbf{x}_i-\mathbf{c}\|,
+\]
+where $\mathbf{c}$ is the fitted circle center.  
+\emph{Result:} $\max(r_i)/\min(r_i)=1.030770$, which is close to the ideal value $1$ and confirms good circularity.
+
+REMEMBER TO ADD NON NODAL POINT ESTIMATION
+\end{itemize}
+
+\subsection{Camera calibration matrix $K$ (homography-based, using 4+1 extra constraints)}
+
+In this part I compute the intrinsic calibration matrix $K$ using a standard plane-homography self-calibration approach. The idea is to estimate the Image of the Absolute Conic (IAC) $\omega$ from constraints coming from (i) the plane-induced homography and (ii) orthogonality relations between 3D directions observed via vanishing points \cite{HZ,IACV-SV}.
+
+\paragraph{Camera model and IAC.}
+I assume zero skew and unknown principal point, so the calibration matrix is
+\[
+K=
+\begin{bmatrix}
+f_x & 0 & u_0\\
+0 & f_y & v_0\\
+0 & 0 & 1
+\end{bmatrix},
+\qquad
+\omega = K^{-T}K^{-1} = (KK^\top)^{-1}.
+\]
+The IAC encodes the intrinsic parameters and is a classical object in camera self-calibration \cite{HZ,IACV-SV}. Assumptions such as zero skew (and often square pixels) are commonly adopted to reduce the degrees of freedom of $K$ \cite{HZ}.
+
+\paragraph{Plane-to-image homography.}
+From Part 3 I already computed the Euclidean rectification homography $H_E$ (image $\rightarrow$ Euclidean plane). Therefore, the corresponding plane-to-image homography is
+\[
+H = H_E^{-1} = [\,h_1\ \ h_2\ \ h_3\,].
+\]
+\emph{Result (my case):}
+\[
+H \approx
+\begin{bmatrix}
+1678.3 & -496.0 & 0\\
+0 & 5778.6 & 0\\
+1.4 & 0.9 & 1.0
+\end{bmatrix}.
+\]
+
+\paragraph{Constraints on $\omega$ (5 equations).}
+The two standard constraints from the homography are:
+\[
+h_1^\top \omega h_2 = 0,
+\qquad
+h_1^\top \omega h_1 - h_2^\top \omega h_2 = 0.
+\]
+To further constrain the solution, I add three orthogonality constraints from the vanishing points computed in Part 1 (vertical direction, across-nave direction, and cylinder axis direction):
+\[
+\mathbf{v}_{vertical}^\top \omega \mathbf{v}_{\perp} = 0,\qquad
+\mathbf{v}_{vertical}^\top \omega \mathbf{v}_{axis} = 0,\qquad
+\mathbf{v}_{\perp}^\top \omega \mathbf{v}_{axis} = 0.
+\]
+Orthogonality relations between scene directions translate into bilinear constraints on the IAC when expressed using vanishing points \cite{HZ,IACV-SV}.
+All five equations are linear in the unknown entries of $\omega$ (under the zero-skew structure), so I stack them and solve by SVD, obtaining $\omega$ up to scale.  Obtaining the following result
+\[
+\omega \approx
+\begin{bmatrix}
+0 & 0 & -2\times 10^{-4}\\
+0 & 0 & -3\times 10^{-4}\\
+-2\times 10^{-4} & -3\times 10^{-4} & 2.0369
+\end{bmatrix}.
+\]
+
+\paragraph{Recovering $K$.}
+Once $\omega$ is estimated, I recover the intrinsic matrix using
+\[
+K = (\mathrm{chol}(\omega))^{-1},
+\]
+and normalize so that $K_{33}=1$.  
+\[
+K \approx
+\begin{bmatrix}
+3117.2473 & 0 & 2027.9062\\
+0 & 2713.0354 & 2125.4089\\
+0 & 0 & 1
+\end{bmatrix},
+\]
+so $f_x=3117.247307$, $f_y=2713.035401$, $u_0=2027.906215$, $v_0=2125.408938$.
+
+\paragraph{Sanity checks.}
+I evaluate the residuals of the five constraints (they should be close to zero). Consistency checks of this kind are routinely used to validate intrinsic calibration results \cite{HZ}. In my computation:
+\[
+h_1^\top \omega h_2 = 2.760\times 10^{-2},\quad
+h_1^\top \omega h_1 - h_2^\top \omega h_2 = 9.066\times 10^{-3},
+\]
+\[
+\mathbf{v}_{vertical}^\top \omega \mathbf{v}_{\perp} = -4.496\times 10^{-2},\quad
+\mathbf{v}_{vertical}^\top \omega \mathbf{v}_{axis} = -1.453\times 10^{-4},\quad
+\mathbf{v}_{\perp}^\top \omega \mathbf{v}_{axis} = -2.399\times 10^{-4}.
+\]
+These values indicate that the constraints involving the cylinder axis are well satisfied, while the homography constraints and the vertical--perp constraint show larger residuals, which is consistent with some noise/instability in point selection and in the rectification/homography estimation.
+
+\subsection{Part 5 and 6 -- 3D reconstruction of a diagonal arc (camera frame) + cylinder axis}
+\label{subsec:part5_3d_arc}
+
+In this part I reconstruct the 3D coordinates (in the \emph{camera reference frame}) of about a dozen points lying on one diagonal arc (family $A$). The reconstruction uses results computed in previous parts:
+\begin{itemize}
+\item the intrinsic calibration matrix $K$ (Part~4),
+\item the vanishing point of the cylinder axis direction $\mathbf{v}_{axis}$ and the vanishing point of the vertical direction $\mathbf{v}_{vertical}$ (Part~1),
+\item the Euclidean rectification homography $H_E$ for a vertical plane $\pi'$ perpendicular to the cylinder axis (Part~3),
+\item the perpendicular-arc samples (cross-section points) (Part~3.1).
+\end{itemize}
+Figure~\ref{fig:part5_3d} shows the final 3D reconstruction.
+
+\paragraph{What it means that the camera is calibrated (role of $K$).}
+A camera is \emph{calibrated} when its intrinsic matrix $K$ is known. In our model (zero skew),
+\[
+K=
+\begin{bmatrix}
+f_x & 0 & u_0\\
+0 & f_y & v_0\\
+0 & 0 & 1
+\end{bmatrix}.
+\]
+Here $f_x,f_y$ describe how angular directions in 3D are mapped into pixel units (effective focal lengths along the two image axes), while $(u_0,v_0)$ is the principal point, i.e. the pixel where the optical axis intersects the image plane. Knowing $K$ allows converting a pixel into a \emph{metric camera ray}. Without $K$, pixel coordinates cannot be converted into correct 3D ray directions (since pixel distances would not correspond to angles in a known way).
+
+\paragraph{Step 1: Recover the cylinder axis direction in camera coordinates.}
+A vanishing point represents the projection of a 3D direction at infinity. With calibration, back-projecting (pixel to 3D direction) the vanishing point gives the corresponding 3D direction in the camera frame:
+\[
+\mathbf{a} \ \propto\ K^{-1}\mathbf{v}_{axis}, 
+\qquad \|\mathbf{a}\|=1.
+\]
+Similarly, the world vertical direction in camera coordinates is
+\[
+\mathbf{v} \ \propto\ K^{-1}\mathbf{v}_{vertical},
+\qquad \|\mathbf{v}\|=1.
+\]
+This vanishing-point $\rightarrow$ 3D-direction mapping in a calibrated camera is a standard result in single-view geometry \cite{HZ,IACV-SV}.
+The direction $\mathbf{v}$ is used later only to select the correct (upper) intersection on the cylinder.
+
+\paragraph{Step 2: Recover the cylinder radius from the perpendicular arc (cross-section circle).}
+A plane perpendicular to the cylinder axis intersects the vault in a \textbf{circle} in 3D. The point set built in Part~3.1 (the perpendicular arc) approximates the projection of such a cross-section. Using the Euclidean rectification $H_E$ (image $\rightarrow$ Euclidean coordinates on $\pi'$), each perpendicular-arc image point $\mathbf{u}_k=[u_k,v_k,1]^T$ is mapped as
+\[
+\tilde{\mathbf{x}}_k \sim H_E\,\mathbf{u}_k,
+\qquad
+\mathbf{x}_k=
+\begin{bmatrix}
+\tilde{x}_k/\tilde{w}_k\\
+\tilde{y}_k/\tilde{w}_k
+\end{bmatrix}.
+\]
+After rectification, the cross-section must appear as a true circle in the plane. I fit a circle to $\{\mathbf{x}_k\}$ and obtain its radius $R$ (the cylinder radius, in the current reconstruction scale) and its center $(c_x,c_y)$ in plane coordinates.
+
+\paragraph{Step 3: Place the cylinder in 3D using the plane-to-image homography.}
+To define a 3D cylinder we need: (i) axis direction $\mathbf{a}$, (ii) radius $R$, and (iii) one point on the axis line. The last element is obtained from the plane-to-image homography
+\[
+H = H_E^{-1}.
+\]
+For a calibrated camera, a homography induced by a plane can be decomposed as
+\[
+H \ \sim\ K\,[\mathbf{r}_1\ \mathbf{r}_2\ \mathbf{t}],
+\]
+which follows from the pinhole model restricted to a plane (a plane-induced homography has the form $H\sim K(R + \mathbf{t}\mathbf{n}^\top/d)K^{-1}$) \cite{HZ}.
+where $\mathbf{r}_1,\mathbf{r}_2$ are two orthonormal directions spanning the plane in the camera frame and $\mathbf{t}$ is the 3D position of the plane origin in the camera frame (up to an overall scale). In practice I compute $A=K^{-1}H$ and normalize its first two columns to recover $\mathbf{r}_1,\mathbf{r}_2$ and $\mathbf{t}$, then enforce orthonormality by SVD.
+
+Once $\mathbf{r}_1,\mathbf{r}_2,\mathbf{t}$ are known, the 3D point corresponding to the circle center $(c_x,c_y)$ is
+\[
+\mathbf{C}_0 = \mathbf{r}_1 c_x + \mathbf{r}_2 c_y + \mathbf{t}.
+\]
+Since a plane-induced homography is defined only up to an overall scale, the recovered pose has a global sign ambiguity: replacing $[\mathbf{r}_1\ \mathbf{r}_2\ \mathbf{t}]$ with $-[\mathbf{r}_1\ \mathbf{r}_2\ \mathbf{t}]$ leaves the homography unchanged. For plotting and physical interpretability, I choose the sign that places the reconstructed plane/circle in front of the camera (positive depth), without otherwise changing the reconstruction procedure.
+This point lies on the cylinder axis line. Therefore the cylinder axis is represented by the line
+\[
+\mathcal{L}(\lambda) = \mathbf{C}_0 + \lambda \mathbf{a},
+\]
+and the cylinder surface is the set of points whose distance to $\mathcal{L}$ equals $R$.
+
+\paragraph{Step 4: Back-project diagonal-arc image points into camera rays.}
+I select one diagonal arc (family $A$) and sample about $12$ image points $\mathbf{u}_i=[u_i,v_i,1]^T$. Each point defines a ray leaving the camera center:
+\[
+\tilde{\mathbf{d}}_i = K^{-1}\mathbf{u}_i,\qquad
+\mathbf{d}_i = \frac{\tilde{\mathbf{d}}_i}{\|\tilde{\mathbf{d}}_i\|},\qquad
+\mathbf{X}_i(s)=s\,\mathbf{d}_i,\ s>0.
+\]
+This operation is called \emph{back-projection}: a pixel becomes a 3D ray (line of sight) in the camera frame \cite{HZ,IACV-SV}.
+
+\paragraph{Step 5: Ray--cylinder intersection and branch selection (upper vault).}
+A 3D point $\mathbf{X}$ lies on the cylinder if its perpendicular distance to the axis line equals $R$. This can be written using the projector onto the subspace orthogonal to $\mathbf{a}$:
+\[
+P = I - \mathbf{a}\mathbf{a}^T.
+\]
+Then the squared distance from $\mathbf{X}$ to the axis is $\|P(\mathbf{X}-\mathbf{C}_0)\|^2$, and the cylinder equation becomes
+\[
+\|P(\mathbf{X}-\mathbf{C}_0)\|^2 = R^2.
+\]
+Substituting the ray $\mathbf{X}(s)=s\mathbf{d}_i$ yields a quadratic equation in $s$:
+\[
+\|P(s\mathbf{d}_i-\mathbf{C}_0)\|^2 = R^2,
+\]
+which typically has two positive solutions (near-side and far-side intersection with the cylinder). Since the diagonal ribs belong to the upper vault, I select the intersection that lies on the \emph{upper half} of the circular cross-section. Concretely, for each candidate intersection $\mathbf{X}$ I compute its radial offset from the axis,
+\[
+\mathbf{r}(\mathbf{X}) = \mathbf{X} - \Big(\mathbf{C}_0 + \mathbf{a}\mathbf{a}^T(\mathbf{X}-\mathbf{C}_0)\Big),
+\]
+and choose the solution maximizing $\mathbf{v}^T\mathbf{r}(\mathbf{X})$, where $\mathbf{v}$ is the world-vertical direction in camera coordinates (from $K^{-1}\mathbf{v}_{vertical}$). Repeating this for all sampled pixels produces the requested 3D points on the diagonal arc:
+\[
+\{\mathbf{X}_i\}_{i=1}^{12}\subset\mathbb{R}^3.
+\]
+In the implementation these points are stored as a matrix \texttt{arc3d\_pts} of size $N\times 3$, where each row is one 3D point $[X_i, Y_i, Z_i]$ in the camera frame.
+
+\paragraph{Sanity checks (reprojection and cylinder constraint).}
+To validate the reconstruction I perform two checks:
+\begin{itemize}
+\item \textbf{Reprojection:} each reconstructed point should project back to the original pixel. For $\mathbf{X}_i$,
+\[
+\hat{\mathbf{u}}_i \sim K\mathbf{X}_i,\qquad
+\hat{\mathbf{u}}_i = \frac{1}{\hat{u}_{i,3}}[\hat{u}_{i,1},\hat{u}_{i,2},1]^T,
+\]
+and the pixel error $\|\hat{\mathbf{u}}_{i,1:2}-\mathbf{u}_{i,1:2}\|$ is near numerical precision in my run.
+\item \textbf{Cylinder residual:} the quantity
+\[
+\left|\ \|P(\mathbf{X}_i-\mathbf{C}_0)\| - R\ \right|
+\]
+is near zero for all reconstructed points, confirming they lie on the same cylinder model.
+\end{itemize}
+
+\paragraph{Axis+Vertical visualization frame (for interpretability).}
+The reconstruction is computed in the camera frame, but for an intuitive visualization I also display it in a frame aligned with meaningful scene directions. Using the vanishing points, I define $\hat{\mathbf{x}}=\mathbf{a}$ (cylinder axis) and $\hat{\mathbf{z}}=\mathbf{v}$ (world vertical). After orthogonalizing $\hat{\mathbf{z}}$ with respect to $\hat{\mathbf{x}}$ and completing a right-handed basis $\hat{\mathbf{y}}=\hat{\mathbf{z}}\times\hat{\mathbf{x}}$, I build
+\[
+R_{cs} = [\hat{\mathbf{x}}\ \hat{\mathbf{y}}\ \hat{\mathbf{z}}],
+\]
+whose columns are the Axis+Vertical axes expressed in camera coordinates. Any 3D point can then be rotated into this visualization frame by
+\[
+\mathbf{X}_{AV} = R_{cs}^T \mathbf{X}_{cam}.
+\]
+This is a pure rotation (no translation): it does not change the reconstruction, it only makes the plot easier to interpret (``Up'' corresponds to the vertical direction).
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{Images/3d_plot.png}
+  \caption{3D reconstruction (camera frame and Axis+Vertical visualization): reconstructed cylinder, cross-section circle, and reconstructed 3D points sampled on diagonal arcs.}
+  \label{fig:part5_3d}
+\end{figure}
+
+\paragraph{Part 6 -- Final answer: cylinder axis localization w.r.t.\ the camera.}
+From the reconstruction, the cylinder axis in the camera frame is the 3D line
+\[
+\mathcal{L}(\lambda) = \mathbf{C}_0 + \lambda \mathbf{a},
+\qquad \lambda\in\mathbb{R}.
+\]
+In my run (printed by the script), the estimated axis direction and one point on the axis are:
+\[
+\mathbf{a} \approx [0.888524,\ 0.211392,\ 0.407233]^T,
+\qquad
+\mathbf{C}_0 \approx [0.096317,\ -0.089962,\ 0.283744]^T.
+\]
+The closest point on the axis to the camera center (origin) is
+\[
+\lambda_0 = -\mathbf{a}^T\mathbf{C}_0 \approx -0.182113,
+\qquad
+\mathbf{X}_0 = \mathbf{C}_0 + \lambda_0\mathbf{a} \approx [-0.065495,\ -0.128459,\ 0.209582]^T,
+\]
+and the distance from the camera to the cylinder axis is
+\[
+d = \|\mathbf{X}_0\| \approx 0.254393.
+\]
+
+\paragraph{Camera pose relative to the cylinder (explicit object frame).}
+To express a \emph{pose}, I define a cylinder/object reference frame $\{O\}$ as follows:
+origin at $\mathbf{C}_0$, $X_O=\mathbf{a}$, $Z_O=\mathbf{v}$ (orthogonalized w.r.t.\ $X_O$), and $Y_O = Z_O \times X_O$.
+Let
+\[
+R_{co} = [X_O\ Y_O\ Z_O]
+\]
+be the rotation from object to camera (columns expressed in camera coordinates), and $t_{co}=\mathbf{C}_0$ be the translation.
+Then the object-to-camera transform is
+\[
+\mathbf{X}_{cam} = R_{co}\,\mathbf{X}_{obj} + t_{co}.
+\]
+In my run,
+\[
+R_{co}\approx
+\begin{bmatrix}
+0.8885 & -0.4516 & -0.0809\\
+0.2114 & \ \ 0.5594 & -0.8015\\
+0.4072 & \ \ 0.6951 & \ \ 0.5925
+\end{bmatrix},
+\qquad
+t_{co}\approx
+\begin{bmatrix}
+0.096317\\
+-0.089962\\
+0.283744
+\end{bmatrix}.
+\]
+The camera pose relative to the object (inverse transform) is
+\[
+\mathbf{X}_{obj} = R_{oc}\,\mathbf{X}_{cam} + t_{oc},
+\qquad
+R_{oc}=R_{co}^T,\quad t_{oc}=-R_{co}^T t_{co},
+\]
+so numerically
+\[
+R_{oc}\approx
+\begin{bmatrix}
+0.8885 & 0.2114 & 0.4072\\
+-0.4516 & 0.5594 & 0.6951\\
+-0.0809 & -0.8015 & 0.5925
+\end{bmatrix},
+\qquad
+t_{oc}\approx
+\begin{bmatrix}
+-0.182113\\
+-0.103400\\
+-0.232431
+\end{bmatrix}.
+\]
+
+\section*{References}
+\begin{thebibliography}{9}
+
+\bibitem{HZ}
+R.~Hartley and A.~Zisserman,
+\emph{Multiple View Geometry in Computer Vision},
+2nd ed., Cambridge University Press, 2004.
+
+\bibitem{IACV-SV}
+V.~Caglioti,
+\emph{Image Analysis and Computer Vision},
+course notes / lecture block on Single-View Geometry, Politecnico di Milano.
+
+\bibitem{IACV-2DPG}
+V.~Caglioti,
+\emph{Image Analysis and Computer Vision},
+course notes / lecture block on 2D Projective Geometry, Politecnico di Milano.
+
+\bibitem{Criminisi00}
+A.~Criminisi, I.~Reid, A.~Zisserman,
+``Single View Metrology'',
+\emph{International Journal of Computer Vision}, 40(2):123--148, 2000.
+
+\end{thebibliography}
+
+\end{document}
