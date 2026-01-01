@@ -1,86 +1,23 @@
-%% ============================================================
-%  PART 3 — Euclidean rectification (metric upgrade) + ROI plot
-%
-%  Goal (homework point 3):
-%    Show the Euclidean-rectified view "around" the relevant area and verify
-%    that the fitted ellipse becomes a circle after the metric upgrade.
-%
-%  Uses what you already have from:
-%    - part1_2hmw.m               : provides clicked_points(.mat) + H_A logic
-%    - compute_perp_arc_from_ab.m : produces arc_perp.mat (arc_pts)
-%    - fit_arc_conic.m            : fits conic C (optional; we can refit if missing)
-%
-%  This script is runnable end-to-end as long as these files exist:
-%    - San Maurizio.jpg
-%    - clicked_points.mat
-%    - clicked_points2.mat
-%    - arc_perp.mat   (recommended) OR arc_points2.mat
-%
-%  Outputs in workspace:
-%    - H_A : affine rectification homography
-%    - H_E : Euclidean rectification homography (final)
-%    - C_img, C_aff, C_plane : conics at each stage
-%% ============================================================
+%% PART 3 — Euclidean rectification (ellipse -> circle) + ROI plot
+% Inputs: San Maurizio.jpg, clicked_points.mat, clicked_points2.mat, arc_perp.mat (or arc_points2.mat)
+% Outputs: H_A, H_E (+ diagnostic conics)
 
 %close all; clear; clc;
 
-%% 0) Auto-load inputs
-assert(exist('San Maurizio.jpg','file')==2, 'Missing image file: San Maurizio.jpg');
+%% Load inputs
 I = imread('San Maurizio.jpg');
 
-% Arc points (prefer arc_perp.mat produced from arc_a/arc_b via compute_perp_arc_from_ab.m)
-arc_pts = [];
-if exist('arc_perp.mat','file')==2
-    S = load('arc_perp.mat');
-    if isfield(S,'arc_pts'), arc_pts = S.arc_pts; end
-    if isempty(arc_pts) && isfield(S,'arc_perp_pts'), arc_pts = S.arc_perp_pts; end
-elseif exist('arc_points2.mat','file')==2
-    S = load('arc_points2.mat');
-    if isfield(S,'arc_pts'), arc_pts = S.arc_pts; end
-end
-assert(~isempty(arc_pts) && size(arc_pts,2)==2 && size(arc_pts,1)>=6, ...
-    'Missing/invalid arc points. Ensure arc_perp.mat (or arc_points2.mat) exists with Nx2 arc_pts.');
+% Arc points
+S = load('arc_perp.mat','arc_pts');
+arc_pts = S.arc_pts;
 
-% Compute H_A from clicked points (same logic as part1_2hmw.m)
-assert(exist('clicked_points.mat','file')==2,  'Missing clicked_points.mat');
-assert(exist('clicked_points2.mat','file')==2, 'Missing clicked_points2.mat');
-[H_A, p, q, l_inf] = compute_HA_from_clicked('clicked_points.mat', 'clicked_points2.mat'); %#ok<NASGU>
+% Affine rectification from clicked points
+[H_A, p, q, l_inf] = compute_HA_from_clicked('clicked_points.mat', 'clicked_points2.mat');
 
-%% 1) Fit conic in IMAGE coords (or reuse if you already computed C elsewhere)
-% We refit deterministically from arc_pts to make this script standalone.
+%% Fit conic in image coords (refit from arc points)
 C = fit_conic_DLT(arc_pts(:,1), arc_pts(:,2));
 C_img = (C + C')/2;
 C_img = normalize_conic(C_img);
-
-%% (Optional) BEFORE plot: original ROI + fitted ellipse
-plot_before = true;
-if plot_before
-    arc_x = arc_pts(:,1); arc_y = arc_pts(:,2);
-    pad = 250; % increase this to zoom out on the ORIGINAL image ROI
-    xmin = max(1, floor(min(arc_x) - pad));
-    xmax = min(size(I,2), ceil(max(arc_x) + pad));
-    ymin = max(1, floor(min(arc_y) - pad));
-    ymax = min(size(I,1), ceil(max(arc_y) + pad));
-
-    figure; imshow(I); hold on; axis on;
-    xlim([xmin xmax]); ylim([ymin ymax]);
-    title('Before: original (ROI) + fitted conic (ellipse)');
-    plot(arc_x, arc_y, 'y.', 'MarkerSize', 12);
-
-    ca = C_img(1,1);
-    cb = 2*C_img(1,2);
-    cc = C_img(2,2);
-    cd = 2*C_img(1,3);
-    ce = 2*C_img(2,3);
-    cf = C_img(3,3);
-
-    [Xg, Yg] = meshgrid(linspace(xmin, xmax, 700), linspace(ymin, ymax, 700));
-    F = ca*Xg.^2 + cb*Xg.*Yg + cc*Yg.^2 + cd*Xg + ce*Yg + cf;
-    contour(Xg, Yg, F, [0 0], 'r-', 'LineWidth', 2);
-    lgd = legend({'arc pts','fitted conic'}, 'Location','best');
-    set(lgd, 'TextColor', 'k', 'Color', 'w', 'EdgeColor', 'k');
-    hold off;
-end
 
 %% 2) Move conic to AFFINE-RECTIFIED plane
 H_A_inv = inv(H_A);
@@ -146,23 +83,17 @@ circ_e = [cx_fit + r_fit*cos(th);
           ones(1, numel(th))];
 
 % Display-only similarity for nice scaling (does not change geometry)
-use_display_similarity = true;
 r_target_px = 900;
-if use_display_similarity
-    s_vis = r_target_px / max(r_fit, 1e-9);
-    T = [1 0 -cx_fit;
-         0 1 -cy_fit;
-         0 0  1];
-    S = [s_vis 0 0;
-         0 s_vis 0;
-         0 0 1];
-    H_disp = S * T;
-    H_E_vis = H_disp * H_E;
-    tformE = projective2d(H_E_vis');
-else
-    H_disp = eye(3); %#ok<UNRCH>
-    tformE = projective2d(H_E'); %#ok<UNRCH>
-end
+s_vis = r_target_px / max(r_fit, 1e-9);
+T = [1 0 -cx_fit;
+     0 1 -cy_fit;
+     0 0  1];
+S = [s_vis 0 0;
+     0 s_vis 0;
+     0 0 1];
+H_disp = S * T;
+H_E_vis = H_disp * H_E;
+tformE = projective2d(H_E_vis');
 
 arc_e_vis = H_disp * [xe; ye; ones(size(xe))];
 arc_e_vis = arc_e_vis ./ arc_e_vis(3,:);
@@ -210,36 +141,6 @@ if ~isempty(r_i)
 end
 hold off;
 
-%% 6) (Optional) Plot rectified conic in Euclidean plane (implicit curve)
-plot_conic_in_plane = true;
-if plot_conic_in_plane
-    ca = C_plane(1,1);
-    cb = 2*C_plane(1,2);
-    cc = C_plane(2,2);
-    cd = 2*C_plane(1,3);
-    ce = 2*C_plane(2,3);
-    cf = C_plane(3,3);
-
-    figure; hold on; axis equal; grid on;
-    title('Rectified conic in Euclidean plane (should look like a circle)');
-    plot(xe, ye, 'y.', 'MarkerSize', 10);
-
-    pad = 0.25;
-    xmin2 = min(xe); xmax2 = max(xe);
-    ymin2 = min(ye); ymax2 = max(ye);
-    xr = xmax2 - xmin2; yr = ymax2 - ymin2;
-    if xr < 1e-9, xr = 1; end
-    if yr < 1e-9, yr = 1; end
-    xmin2 = xmin2 - pad*xr; xmax2 = xmax2 + pad*xr;
-    ymin2 = ymin2 - pad*yr; ymax2 = ymax2 + pad*yr;
-
-    [Xg, Yg] = meshgrid(linspace(xmin2, xmax2, 900), linspace(ymin2, ymax2, 900));
-    F = ca*Xg.^2 + cb*Xg.*Yg + cc*Yg.^2 + cd*Xg + ce*Yg + cf;
-    contour(Xg, Yg, F, [0 0], 'r-', 'LineWidth', 2);
-    legend({'rectified arc pts','rectified conic'}, 'Location','best');
-    hold off;
-end
-
 %% --- Local functions ---
 function Cn = normalize_conic(C)
     C = (C + C')/2;
@@ -268,12 +169,11 @@ end
 function [H_A, p, q, l_inf] = compute_HA_from_clicked(file_pts, file_pts2)
     S1 = load(file_pts);
     S2 = load(file_pts2);
-    assert(isfield(S1,'pts') && isfield(S2,'pts2'), ...
-        'Expected variables pts and pts2 in clicked_points(.mat) files.');
+    if ~isfield(S1,'pts') || ~isfield(S2,'pts2')
+        error('Expected variables pts and pts2 in clicked_points(.mat) files.');
+    end
     pts  = S1.pts;
     pts2 = S2.pts2;
-    assert(size(pts,1) >= 6 && size(pts,2) >= 2,  'clicked_points.mat: pts must have at least 6 [x y] rows.');
-    assert(size(pts2,1) >= 4 && size(pts2,2) >= 2, 'clicked_points2.mat: pts2 must have at least 4 [x y] rows.');
 
     c = [pts(3,1); pts(3,2); 1];
     d = [pts(4,1); pts(4,2); 1];

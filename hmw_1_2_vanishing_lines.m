@@ -9,16 +9,6 @@ figure; imshow(I); title('Original');
 
 %% Draw lines on image
 
-% Draw Points (Temporal)
-%figure(1),imshow(I);
-%hold on;
-%[x, y] = getpts();
-
-%arc_pts = [x(:), y(:)];
-%save('clicked_points3.mat', 'pts3');
-%save('arc_points2.mat', 'arc_pts')
-%save('arc_b.mat', 'arc_b')
-
 %% Load and plot points
 
 load('clicked_points.mat');
@@ -44,29 +34,12 @@ MSZ = 2; % marker size
 figure(1); clf;          % open figure 1 and clear it
 imshow(I); hold on;      % show image and keep it active
 
-plot(c(1), c(2), 'ro', 'MarkerSize', MSZ, 'LineWidth', 2);
-text(c(1), c(2), 'c', 'FontSize', FNT_SZ, 'Color', 'r');
-
-plot(d(1), d(2), 'ro', 'MarkerSize', MSZ, 'LineWidth', 2);
-text(d(1), d(2), 'd', 'FontSize', FNT_SZ, 'Color', 'r');
-
-plot(e(1), e(2), 'ro', 'MarkerSize', MSZ, 'LineWidth', 2);
-text(e(1), e(2), 'e', 'FontSize', FNT_SZ, 'Color', 'r');
-
-plot(f(1), f(2), 'ro', 'MarkerSize', MSZ, 'LineWidth', 2);
-text(f(1), f(2), 'f', 'FontSize', FNT_SZ, 'Color', 'r');
-
-plot(p(1), p(2), 'ro', 'MarkerSize', MSZ, 'LineWidth', 2);
-text(p(1), p(2), 'p', 'FontSize', FNT_SZ, 'Color', 'r');
-
-plot(q(1), q(2), 'ro', 'MarkerSize', MSZ, 'LineWidth', 2);
-text(q(1), q(2), 'q', 'FontSize', FNT_SZ, 'Color', 'r');
-
-plot(r(1), r(2), 'ro', 'MarkerSize', MSZ, 'LineWidth', 2);
-text(r(1), r(2), 'r', 'FontSize', FNT_SZ, 'Color', 'r');
-
-plot(s_pt(1), s_pt(2), 'ro', 'MarkerSize', MSZ, 'LineWidth', 2);
-text(s_pt(1), s_pt(2), 's', 'FontSize', FNT_SZ, 'Color', 'r');
+P = [c d e f p q r s_pt];
+lbl = {'c','d','e','f','p','q','r','s'};
+for k = 1:numel(lbl)
+    plot(P(1,k), P(2,k), 'ro', 'MarkerSize', MSZ, 'LineWidth', 2);
+    text(P(1,k), P(2,k), lbl{k}, 'FontSize', FNT_SZ, 'Color', 'r');
+end
 
 
 %% Computing Vanishing point perpendicular to the cylynder axis

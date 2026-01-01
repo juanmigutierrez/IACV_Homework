@@ -11,14 +11,8 @@ close all; clear; clc;
 
 img_file = 'San Maurizio.jpg';
 arc_files = {'arc_a.mat','arc_a2.mat','arc_b.mat'};
-
-if exist(img_file,'file')==2
-    I = imread(img_file);
-    figure; imshow(I); hold on; axis on;
-else
-    figure; hold on; axis equal; grid on;
-    set(gca,'YDir','reverse'); % image-like coordinates
-end
+I = imread(img_file);
+figure; imshow(I); hold on; axis on;
 
 % Plot all available arcs
 styles = {'o-','s-','^-','d-','>-','<-','p-','h-'};
@@ -28,17 +22,13 @@ totalN = 0;
 
 for k = 1:numel(arc_files)
     f = arc_files{k};
-    if exist(f,'file')~=2
-        warning('Missing %s (skipping)', f);
-        continue;
-    end
     pts = load_arc_points_auto(f);
     totalN = totalN + size(pts,1);
     st = styles{1 + mod(k-1, numel(styles))};
     plot(pts(:,1), pts(:,2), st, ...
         'Color', cols(k,:), 'LineWidth', 1.25, ...
         'MarkerSize', 5, 'MarkerFaceColor', cols(k,:));
-    legendEntries{end+1} = sprintf('%s (N=%d)', f, size(pts,1)); %#ok<AGROW>
+    legendEntries{end+1} = sprintf('%s (N=%d)', f, size(pts,1));
 end
 
 if isempty(legendEntries)

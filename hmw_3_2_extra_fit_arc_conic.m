@@ -1,24 +1,5 @@
-%% ============================================================
-%  PART 3 — Ellipse fitting from PARTIAL ARC (robust & correct)
-%  Inputs required:
-%     - I        : original image
-%     - arc_pts  : Nx2 [x y] points on the arc (N >= 12 recommended)
-%
-%  This script can load arc points from either:
-%    - arc_perp.mat   (auto-generated from arc_a.mat + arc_b.mat)
-%    - arc_points2.mat (manual selection)
-%
-%close all; clear; clc;
-if exist('arc_perp.mat','file') == 2
-    load('arc_perp.mat', 'arc_pts');
-    if ~exist('arc_pts','var') || size(arc_pts,2) ~= 2
-        error('arc_perp.mat does not contain a valid arc_pts Nx2 variable.');
-    end
-    fprintf('Loaded arc points from arc_perp.mat (N=%d)\n', size(arc_pts,1));
-else
-    load('arc_points2.mat');
-    fprintf('Loaded arc points from arc_points2.mat (N=%d)\n', size(arc_pts,1));
-end
+%% PART 3.2 — Fit conic (ellipse) from arc points
+load('arc_perp.mat', 'arc_pts');
 
 % Read image (put the file in the same folder as the sc  ript)
 I = imread('San Maurizio.jpg');   % or .png if that's your file name
