@@ -14,7 +14,5 @@ figure(1),imshow(I);
 hold on;
 [x, y] = getpts();
 
-%nodal_point = [x(:), y(:)];
-%save('nodal_point.mat', 'nodal_point');
-%save('arc_points2.mat', 'arc_pts')
-%save('arc_b.mat', 'arc_b')
+%non_nodal_point = [x(:), y(:)];
+%save('non_nodal_point.mat', 'non_nodal_point');

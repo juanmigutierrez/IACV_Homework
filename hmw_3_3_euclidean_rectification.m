@@ -1,52 +1,90 @@
-%% PART 3 — Euclidean rectification (ellipse -> circle) + ROI plot
-% Inputs: San Maurizio.jpg, clicked_points.mat, clicked_points2.mat, arc_perp.mat (or arc_points2.mat)
-% Outputs: H_A, H_E (+ diagnostic conics)
+%% PART 3.3 — Euclidean rectification of plane π' (ellipse -> circle) + ROI plot
+% Goal:
+%   Build the Euclidean rectification homography H_E for the chosen vertical plane π'
+%   (perpendicular to the cylinder axis). After rectification, the perpendicular arc
+%   (cross-section) should look like a circle.
+%
+% Inputs (from matfiles/ and image):
+%   - San Maurizio.jpg
+%   - matfiles/affine_rectification.mat      (H_A)
+%   - matfiles/arc_perp.mat                  (arc_pts)
+%   - matfiles/perp_conic.mat                (C_img)
+%   - matfiles/non_nodal_point.mat           (non_nodal_point)
+%
+% Outputs (to matfiles/):
+%   - euclidean_rectification.mat (H_E, H_M, H_A)
+%
+% What this script does (simple):
+%   1) Move the fitted conic to the affine-rectified plane (C_aff)
+%   2) Use the ellipse quadratic part to compute a metric upgrade H_M (Cholesky)
+%   3) Compose: H_E = H_M * H_A
+%   4) Plot a nice ROI view and map the chosen non-apical point
 
 %close all; clear; clc;
 
-%% Load inputs
+baseDir = fileparts(mfilename('fullpath'));
+matDir = fullfile(baseDir, 'matfiles');
+if exist(matDir, 'dir') ~= 7, mkdir(matDir); end
+
+%% 1) Load inputs
 I = imread('San Maurizio.jpg');
 
 % Arc points
-S = load('arc_perp.mat','arc_pts');
+S = load(fullfile(matDir, 'arc_perp.mat'),'arc_pts');
 arc_pts = S.arc_pts;
 
-% Affine rectification from clicked points
-[H_A, p, q, l_inf] = compute_HA_from_clicked('clicked_points.mat', 'clicked_points2.mat');
+% Non-apical (non-nodal) point picked in the original image (required)
+Snn = load(fullfile(matDir, 'non_nodal_point.mat'));
+non_nodal_pt_img = double(Snn.non_nodal_point(1,1:2));
 
-%% Fit conic in image coords (refit from arc points)
-C = fit_conic_DLT(arc_pts(:,1), arc_pts(:,2));
-C_img = (C + C')/2;
-C_img = normalize_conic(C_img);
+% Affine rectification (computed in Part 1 and saved)
+Saff = load(fullfile(matDir, 'affine_rectification.mat'), 'H_A');
+H_A = Saff.H_A;
 
-%% 2) Move conic to AFFINE-RECTIFIED plane
+% Conic in image coords (fit in Part 3.2 and saved)
+Scon = load(fullfile(matDir, 'perp_conic.mat'), 'C_img');
+C_img = normalize_conic(double(Scon.C_img));
+
+%% 2) Move the conic to the AFFINE-RECTIFIED plane
+% If points transform as x_aff = H_A * x_img, then conics transform as:
+%   C_aff = H_A^{-T} * C_img * H_A^{-1}
 H_A_inv = inv(H_A);
 C_aff = H_A_inv' * C_img * H_A_inv;
 C_aff = (C_aff + C_aff')/2;
 C_aff = normalize_conic(C_aff);
 
 %% 3) Metric upgrade (Euclidean rectification)
-% In the affine-rectified plane, the image of the absolute conic becomes a
-% symmetric 2x2 matrix up to scale. Here we use the quadratic part of the
-% fitted ellipse as a metric constraint (ellipse -> circle).
+% In the affine plane, the cross-section is still an ellipse.
+% We use its quadratic part as a metric constraint to "remove the stretch":
+% ellipse -> circle.
 Q = (C_aff(1:2,1:2) + C_aff(1:2,1:2)')/2;
 if trace(Q) < 0, Q = -Q; end
 
-% IMPORTANT:
-% If point transform is x_e = M * x_aff, then conic transforms as
-%   C_e = H_M^{-T} * C_aff * H_M^{-1}, with H_M = [M 0; 0 1].
-% To make the ellipse quadratic part become isotropic (≈I), we need
-%   Q = M^T * M   (so that M^{-T} Q M^{-1} = I).
-% Therefore we should use a matrix square-root of Q, e.g. Cholesky.
+% Cholesky factorization to obtain the metric upgrade:
+% We want Q = M^T M  =>  M^{-T} Q M^{-1} = I
 M = chol(Q, 'upper');     % Q = M^T M
 
 H_M = [M(1,1) M(1,2) 0;
        M(2,1) M(2,2) 0;
        0      0      1];
 
-H_E = H_M * H_A;          % final Euclidean rectification (image -> Euclidean plane)
+% Final Euclidean rectification (image -> Euclidean plane)
+H_E = H_M * H_A;
 
-%% 4) Diagnostics: ellipse -> circle checks
+fprintf('\n=== Metric Rectification homography H_M ===\n');
+fprintf('  H_M = \n');
+fprintf('  %f %f %f\n', H_M(1,1), H_M(1,2), H_M(1,3));
+fprintf('  %f %f %f\n', H_M(2,1), H_M(2,2), H_M(2,3));
+fprintf('  %f %f %f\n', H_M(3,1), H_M(3,2), H_M(3,3));
+
+
+fprintf('\n=== Euclidean rectification homography H_E ===\n');
+fprintf('  H_E = \n');
+fprintf('  %f %f %f\n', H_E(1,1), H_E(1,2), H_E(1,3));
+fprintf('  %f %f %f\n', H_E(2,1), H_E(2,2), H_E(2,3));
+fprintf('  %f %f %f\n', H_E(3,1), H_E(3,2), H_E(3,3));
+
+%% 4) Diagnostics: ellipse -> circle checks (algebraic)
 H_M_inv = inv(H_M);
 C_euc_from_aff = H_M_inv' * C_aff * H_M_inv;
 C_euc_from_aff = (C_euc_from_aff + C_euc_from_aff')/2;
@@ -60,8 +98,8 @@ fprintf('  b (xy term) = %.3e (should be ~0)\n', Qb);
 fprintf('  a-c         = %.3e (should be ~0)\n', Qa - Qc);
 fprintf('  cond(Q)     = %.3e (very large => unstable)\n', cond(Q));
 
-%% 5) AFTER plot (the one you want for Point 3): ROI-aligned Euclidean image + circle overlay
-% This produces a stable "around" view centered on the rectified circle.
+%% 5) ROI plot after Euclidean rectification (nice visualization)
+% This makes a readable view centered around the rectified circle.
 
 % Rectify arc points (Euclidean plane coords)
 arc_h = [arc_pts(:,1) arc_pts(:,2) ones(size(arc_pts,1),1)]';
@@ -75,14 +113,15 @@ C_plane = H_E_inv' * C_img * H_E_inv;
 C_plane = (C_plane + C_plane')/2;
 C_plane = normalize_conic(C_plane);
 
-% Fit a circle directly to rectified arc points for visualization (robust)
+% Fit a circle to rectified arc points (for plotting and residuals)
 [cx_fit, cy_fit, r_fit] = fit_circle_ls(xe.', ye.');
 th = linspace(0, 2*pi, 720);
 circ_e = [cx_fit + r_fit*cos(th);
           cy_fit + r_fit*sin(th);
           ones(1, numel(th))];
 
-% Display-only similarity for nice scaling (does not change geometry)
+% Display-only similarity transform (does not change geometry)
+% We just scale/translate so the circle is nicely visible in the figure.
 r_target_px = 900;
 s_vis = r_target_px / max(r_fit, 1e-9);
 T = [1 0 -cx_fit;
@@ -98,6 +137,16 @@ tformE = projective2d(H_E_vis');
 arc_e_vis = H_disp * [xe; ye; ones(size(xe))];
 arc_e_vis = arc_e_vis ./ arc_e_vis(3,:);
 
+% Map non-nodal point (image -> Euclidean plane coords -> display coords)
+pt_h = [non_nodal_pt_img(1); non_nodal_pt_img(2); 1];
+pt_e = H_E * pt_h; pt_e = pt_e ./ pt_e(3);
+pt_e_vis = H_disp * pt_e; pt_e_vis = pt_e_vis ./ pt_e_vis(3);
+non_nodal_e = pt_e;
+non_nodal_e_vis = pt_e_vis;
+fprintf('\n=== Non-apical (non_nodal) point (image -> Euclidean plane) ===\n');
+fprintf('  image (x,y)      = (%.3f, %.3f)\n', non_nodal_pt_img(1), non_nodal_pt_img(2));
+fprintf('  plane (x_e,y_e)  = (%.6f, %.6f)\n', pt_e(1), pt_e(2));
+
 % Re-fit circle in DISPLAY coordinates (this is what we actually show on screen)
 [cxv, cyv, rv] = fit_circle_ls(arc_e_vis(1,:).', arc_e_vis(2,:).');
 th = linspace(0, 2*pi, 720);
@@ -105,9 +154,7 @@ circ_vis = [cxv + rv*cos(th);
             cyv + rv*sin(th);
             ones(1, numel(th))];
 
-% --- ROI selection (centered on the *display* circle) ---
-% IMPORTANT: after H_disp, the circle center is (cxv, cyv) (often near 0,0),
-% not (cx_fit*s_vis, cy_fit*s_vis). Center the ROI using display coords.
+% ROI selection (centered on the *display* circle)
 circle_margin = 1.5;     % ROI half-size = circle_margin * rv  (increase to zoom out)
 Wpx = 1800;               % output width (pixels)
 Hpx = 1800;               % keep square so circles look like circles
@@ -121,10 +168,11 @@ I_euc_roi = imwarp(I, tformE, 'OutputView', R_roi, 'FillValues', 0);
 
 figure;
 imshow(I_euc_roi, R_roi); hold on; axis on; axis equal;
-title('After: Euclidean rectification (ROI) + rectified arc points (yellow) + circle (red)');
+title('After: Euclidean rectification (ROI)');
 plot(arc_e_vis(1,:), arc_e_vis(2,:), 'y.', 'MarkerSize', 10);
 plot(circ_vis(1,:),  circ_vis(2,:),  'r-', 'LineWidth', 2);
-legend({'rectified arc pts','circle fit'}, 'Location','best');
+plot(non_nodal_e_vis(1), non_nodal_e_vis(2), 'mo', 'MarkerSize', 10, 'LineWidth', 2);
+legend({'rectified arc pts','circle fit','non-nodal point'}, 'Location','best');
 
 % Numeric check (in display coords)
 resid2 = hypot(arc_e_vis(1,:)-cxv, arc_e_vis(2,:)-cyv) - rv;
@@ -140,6 +188,10 @@ if ~isempty(r_i)
     fprintf('  circularity ratio max(r_i)/min(r_i) = %.6f (ideal = 1)\n', circ_ratio);
 end
 hold off;
+
+%% 6) Save (so later steps can run standalone)
+save(fullfile(matDir, 'euclidean_rectification.mat'), 'H_E', 'H_M', 'H_A');
+fprintf('Saved: euclidean_rectification.mat (H_E, H_M, H_A)\n');
 
 %% --- Local functions ---
 function Cn = normalize_conic(C)
@@ -165,73 +217,3 @@ function [cx, cy, r] = fit_circle_ls(x, y)
     r2 = cx^2 + cy^2 - C;
     r = sqrt(max(r2, 0));
 end
-
-function [H_A, p, q, l_inf] = compute_HA_from_clicked(file_pts, file_pts2)
-    S1 = load(file_pts);
-    S2 = load(file_pts2);
-    if ~isfield(S1,'pts') || ~isfield(S2,'pts2')
-        error('Expected variables pts and pts2 in clicked_points(.mat) files.');
-    end
-    pts  = S1.pts;
-    pts2 = S2.pts2;
-
-    c = [pts(3,1); pts(3,2); 1];
-    d = [pts(4,1); pts(4,2); 1];
-    e = [pts(5,1); pts(5,2); 1];
-    f = [pts(6,1); pts(6,2); 1];
-
-    p = [pts2(1,1); pts2(1,2); 1];
-    q = [pts2(2,1); pts2(2,2); 1];
-    r = [pts2(3,1); pts2(3,2); 1];
-    s = [pts2(4,1); pts2(4,2); 1];
-
-    vlcd = cross(c, d);
-    vlef = cross(e, f);
-    v_vertical = cross(vlcd, vlef);
-    v_vertical = v_vertical / v_vertical(3);
-
-    hlqp = cross(q, p);
-    hlrs = cross(r, s);
-    v_perp = cross(hlqp, hlrs);
-    v_perp = v_perp / v_perp(3);
-
-    l_inf = cross(v_vertical, v_perp);
-    l_inf = l_inf / l_inf(3);
-
-    H_A = [1 0 0;
-           0 1 0;
-           l_inf(1) l_inf(2) l_inf(3)];
-end
-
-function C = fit_conic_DLT(x, y)
-    % Conic fit by DLT + Hartley normalization.
-    x = x(:); y = y(:);
-    [xn, yn, T] = normalize_2d_points(x, y);
-    D = [xn.^2, xn.*yn, yn.^2, xn, yn, ones(size(xn))];
-    [~,~,V] = svd(D, 0);
-    p = V(:,end);
-    a=p(1); b=p(2); c=p(3); d=p(4); e=p(5); f=p(6);
-    Cn = [a, b/2, d/2;
-          b/2, c, e/2;
-          d/2, e/2, f];
-    C = T' * Cn * T;
-end
-
-function [xn, yn, T] = normalize_2d_points(x, y)
-    mx = mean(x); my = mean(y);
-    x0 = x - mx; y0 = y - my;
-    mean_dist = mean(sqrt(x0.^2 + y0.^2));
-    if mean_dist < 1e-12
-        s = 1;
-    else
-        s = sqrt(2) / mean_dist;
-    end
-    T = [s 0 -s*mx;
-         0 s -s*my;
-         0 0  1];
-    pts = (T * [x y ones(size(x))]')';
-    xn = pts(:,1);
-    yn = pts(:,2);
-end
-
-

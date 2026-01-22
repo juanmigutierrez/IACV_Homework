@@ -28,3 +28,13 @@ the cylinder axis. Compute the position of a non-apical nodal point on the choos
 5. Using the results of the previous points, choose one of the diagonal arcs and compute the
 3D coordinates of a dozen of its points (e,g, wrt a camera reference).
 6. Using K, localize the cylinder axis wrt the camera..
+
+
+Part 2 - Matlab
+1. Consider the image San Maurizio.png. Using feature extraction techniques (including those
+already implemented in Matlab) plus possible manual intervention, extract the images of
+useful lines and edgepoints on the curved arcs.
+2. Write a Matlab program that implements the solutions to problems 1 – 6 and show the
+obtained results.
+3. Plot one of the curved arcs, and show different views of it in 3D.
+

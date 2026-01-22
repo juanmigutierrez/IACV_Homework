@@ -1,0 +1,156 @@
+// hmw_1_2
+
+=== Vanishing points (Part 1.1) ===
+v_v (vertical)      = [1602.306, -1544.919]  (homog: [1602.31 -1544.92 1]^T)
+v_p (across-nave ⟂) = [-23.246, 4401.150]  (homog: [-23.2455 4401.15 1]^T)
+
+=== Sanity checks (Part 1.1) ===
+Vertical VP residuals (should be ~0):
+  (c-d)^T v_vertical = 2.328e-10
+  (e-f)^T v_vertical = 2.328e-10
+Across-nave (⊥ axis) VP residuals (should be ~0):
+  (q-p)^T v_perp = -2.183e-10
+  (r-s_pt)^T v_perp = -6.548e-11
+Vanishing line l_inf coefficients (normalized): [-0.000847492 -0.00023169 1]^T
+
+=== Sanity checks (Part 1.2) ===
+Axis-direction VP residuals (should be ~0):
+  (c-e)^T v_axis = -2.328e-10
+  (d-f)^T v_axis = -6.985e-10
+v_axis (pixel coords): [8829.295, 3533.727, 1.000]
+
+=== Affine rectification homography H_A ===
+    1.0000         0         0
+         0    1.0000         0
+   -0.0008   -0.0002    1.0000
+
+H_A normalized (divide by H_A(3,3)):
+    1.0000         0         0
+         0    1.0000         0
+   -0.0008   -0.0002    1.0000
+
+
+=== Sanity checks (Part 1.3 affine rectification) ===
+l''_inf mapped by H_A (up to scale) ~ [0 0 1]^T:
+  l_inf_check = [0 0 1]^T
+  (should have small first two components)
+Intersection of parallel lines after affine rectification (should have V(3) ~ 0):
+    0.0053
+   -1.0000
+   -0.0000
+
+  V (normalized) = [0.00528162 -0.999986 -7.6387e-19]^T
+  |V(3)| = 7.639e-19 (closer to 0 => more parallel)
+  Angle between rectified directions (deg) = 0.000 (should be ~0)
+
+// hmw_3_1
+Saved 118 perp-arc points to arc_perp.mat (mean match resid=0.000 px)
+
+// hmw_3_2
+Saved: C:\Users\Recup\OneDrive\Documentos\Books\Computer Vision\CV\matfiles\perp_conic.mat
+Discriminant b^2 - 4ac = -1.059495e-14 (ellipse expects < 0)
+eig(Q) = [3.009e-08, 8.802e-08] (ellipse expects same sign)
+Mean |x^T C x| = 3.735e-04
+Median |x^T C x| = 4.274e-04
+
+// hmw_3_3
+
+=== Metric Rectification homography H_M ===
+  H_M = 
+  0.000596 0.000051 0.000000
+  0.000000 0.000173 0.000000
+  0.000000 0.000000 1.000000
+
+=== Euclidean rectification homography H_E ===
+  H_E = 
+  0.000596 0.000051 0.000000
+  0.000000 0.000173 0.000000
+  -0.000847 -0.000232 1.000000
+
+=== Euclidean rectification diagnostics (ellipse -> circle) ===
+  b (xy term) = 5.551e-17 (should be ~0)
+  a-c         = -2.220e-16 (should be ~0)
+  cond(Q)     = 1.205e+01 (very large => unstable)
+
+=== Non-apical (non_nodal) point (image -> Euclidean plane) ===
+  image (x,y)      = (3142.545, 446.523)
+  plane (x_e,y_e)  = (-1.072759, -0.043737)
+
+=== ROI circle residuals (display coords) ===
+  RMS=7.140 px, max=14.494 px
+  circularity ratio max(r_i)/min(r_i) = 1.030770 (ideal = 1)
+
+// hmw_4
+=== Part 4: Intrinsic calibration from homography constraints ===
+H = inv(H_E) (plane->image):
+   1.0e+03 *
+
+    1.6783   -0.4960         0
+         0    5.7786         0
+    0.0014    0.0009    0.0010
+
+omega (IAC):
+    0.0000         0   -0.0002
+         0    0.0000   -0.0003
+   -0.0002   -0.0003    2.0369
+
+K:
+   1.0e+03 *
+
+    3.1172         0    2.0279
+         0    2.7130    2.1254
+         0         0    0.0010
+
+fx=3117.247307, fy=2713.035401, u0=2027.906215, v0=2125.408938
+
+Constraint residuals (should be ~0):
+  h1^T ω h2                     = 2.760e-02
+  h1^T ω h1 - h2^T ω h2         = 9.066e-03
+  v_vertical^T ω v_perp         = -4.496e-02
+  v_vertical^T ω v_axis         = -1.453e-04
+  v_perp^T     ω v_axis         = -2.399e-04
+Saved: calibration_K.mat
+
+// hmw 5_6
+
+
+=== Cross-section circle (from conic, Euclidean plane coords) ===
+  center=(-0.998303, -0.118700), R=0.103436
+
+[HW scale] Estimated spacing(a,a2)=0.071175 (current units). Applying scale factor s=14.049823 so that d=1.000.
+scale_hw: 14.049823
+
+=== 3D points on arc_choice = 'a' (camera frame) ===
+ 1: [-0.936085, -0.713167, 4.131964]
+ 2: [-0.873963, -1.204281, 4.487344]
+ 3: [-0.629577, -1.598355, 4.674543]
+ 4: [-0.313095, -1.931246, 4.757373]
+ 5: [0.029423, -2.212725, 4.752472]
+ 6: [0.395677, -2.412969, 4.701906]
+ 7: [0.768009, -2.547456, 4.619118]
+ 8: [1.124447, -2.631965, 4.498747]
+ 9: [1.455445, -2.667521, 4.346101]
+10: [1.768569, -2.649005, 4.190182]
+11: [2.060825, -2.583823, 4.038329]
+12: [2.298094, -2.475438, 3.837886]
+
+=== 3D points on arc_choice = 'a' (Axis+Vertical frame: X=axis, Z=vertical) ===
+ 1: [0.700180, 2.895873, 3.095425]
+ 2: [0.796282, 2.840119, 3.694593]
+ 3: [1.006354, 2.639428, 4.101601]
+ 4: [1.250916, 2.367854, 4.391903]
+ 5: [1.493753, 2.052300, 4.586913]
+ 6: [1.756257, 1.739726, 4.687837]
+ 7: [2.024940, 1.438792, 4.716473]
+ 8: [2.274760, 1.146869, 4.684069]
+ 9: [2.499181, 0.871385, 4.595363]
+10: [2.717818, 0.631945, 4.462824]
+11: [2.929433, 0.430860, 4.296978]
+12: [3.081537, 0.245002, 4.072162]
+
+=== Part 5/6 core (camera frame) ===
+Arc A: 12/12 intersections
+R = 1.453258
+Arc B: 12/12 intersections
+[HW scale] dist(a,a2)=0.071175, scale_hw=14.049823, d_hw=1.000
+Saved: arc3d_points.mat
